@@ -26,28 +26,9 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-try:
-    import yaml
-except ImportError:
-    yaml = None
-
-def load_config():
-    path = os.getenv("CONFIG_FILE", "config.yaml")
-    if yaml and os.path.isfile(path):
-        with open(path, "r", encoding="utf-8") as stream:
-            return yaml.safe_load(stream) or {}
-    return {}
-
-CONFIG = load_config()
-API_ID = int(os.getenv("API_ID") or CONFIG.get("api_id") or 0)
-API_HASH = os.getenv("API_HASH") or str(CONFIG.get("api_hash") or "")
-BOT_TOKEN = os.getenv("BOT_TOKEN") or str(CONFIG.get("bot_token") or "")
-
-if not API_ID or not API_HASH or not BOT_TOKEN:
-    raise RuntimeError(
-        "Telegram credentials missing. Add api_id, api_hash, bot_token in config.yaml "
-        "or set API_ID, API_HASH, BOT_TOKEN in Railway Variables."
-    )
+API_ID = int(os.getenv("API_ID", "0"))
+API_HASH = os.getenv("API_HASH", "")
+BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 
 SUNNXT_USER_URLS = {}
 SUNNXT_USER_THUMBNAILS = {}
@@ -59,7 +40,7 @@ ANSI_ESCAPE_RE = re.compile(r"\x1b\[[0-9;]*m")
 
 
 def get_sunnxt_cookie_file():
-    env_cookie = os.getenv("SUNNXT_COOKIES", "").strip() or str(CONFIG.get("sunnxt_cookies") or "").strip()
+    env_cookie = os.getenv("SUNNXT_COOKIES", "").strip()
     if env_cookie and os.path.isfile(env_cookie) and os.path.getsize(env_cookie) > 0:
         return env_cookie
     if os.path.isfile("cookies.txt") and os.path.getsize("cookies.txt") > 0:
@@ -89,10 +70,10 @@ def build_sunnxt_buttons():
 def sanitize_filename(name_str: str) -> str:
     cleaned = re.sub(r'[\\/:*?"<>|]+', "_", str(name_str or "")).strip().strip(".")
     cleaned = re.sub(r"\s+", " ", cleaned)
-    return cleaned[:120] or "SUNNXT_Video"
+    return cleaned[:120] or "SUN NXT_Video"
 
 
-def fetch_title_from_webpage(url: str):
+def fetch_sunnxt_title_from_webpage(url: str):
     cookie_file = get_sunnxt_cookie_file()
     cookies_dict = {}
     if cookie_file:
@@ -130,7 +111,7 @@ def fetch_title_from_webpage(url: str):
             )
             if title_match:
                 raw_t = re.sub(r"\s+", " ", html.unescape(title_match.group(1))).strip()
-                raw_t = re.split(r"\s*[|\-–—]\s*(?:SUNNXT|Sun NXT)\b", raw_t, maxsplit=1)[0].strip()
+                raw_t = re.split(r"\s*[|\-–—]\s*(?:SUN NXT|Sun NXT)\b", raw_t, maxsplit=1)[0].strip()
                 if raw_t:
                     return raw_t
     except Exception:
@@ -138,7 +119,7 @@ def fetch_title_from_webpage(url: str):
     return None
 
 
-def extract_serial_name_from_url(url: str) -> str:
+def extract_sunnxt_name_from_url(url: str) -> str:
     try:
         path = urlparse(url).path or ""
         parts = [p for p in path.split("/") if p]
@@ -155,7 +136,7 @@ def extract_serial_name_from_url(url: str) -> str:
                         return " ".join(words)
     except Exception:
         pass
-    return "SUNNXT_Video"
+    return "SUN NXT_Video"
 
 
 def build_sunnxt_output_name(original_filename, custom_name, tag_label, info=None, url="", web_title=None):
@@ -175,14 +156,14 @@ def build_sunnxt_output_name(original_filename, custom_name, tag_label, info=Non
             or info.get("title")
             or web_title
             or os.path.splitext(os.path.basename(original_filename))[0]
-            or extract_serial_name_from_url(url)
+            or extract_sunnxt_name_from_url(url)
         )
         base = sanitize_filename(raw_title)
 
     if not base:
-        base = "SUNNXT_Video"
+        base = "SUN NXT_Video"
 
-    suffix = f".{tag_label}.SUNNXT.WEB-DL"
+    suffix = f".{tag_label}.SunNXT.WEB-DL"
     if not base.lower().endswith(suffix.lower()):
         base = base + suffix
     return os.path.join(directory, base + extension)
@@ -211,7 +192,7 @@ def download_thumbnail(thumbnail_url, user_id):
             if os.path.exists(thumb_path) and os.path.getsize(thumb_path) > 0:
                 return thumb_path
     except Exception as e:
-        logger.error(f"Error downloading SUNNXT thumbnail: {e}")
+        logger.error(f"Error downloading SUN NXT thumbnail: {e}")
     return None
 
 
@@ -236,7 +217,7 @@ def generate_thumbnail(video_path, user_id):
         if os.path.exists(thumb_path) and os.path.getsize(thumb_path) > 0:
             return thumb_path
     except Exception as e:
-        logger.error(f"Error generating SUNNXT thumbnail: {e}")
+        logger.error(f"Error generating SUN NXT thumbnail: {e}")
     return None
 
 
@@ -311,11 +292,11 @@ def _resolve_downloaded_file(ydl, info, outtmpl_path):
     return candidate
 
 
-def register_sunnxt_cookie_handlers(app: Client):
+def register_sunnxt_handlers(app: Client):
     @app.on_message(filters.private & filters.command("start"))
     async def start_cmd(client, message):
         await message.reply_text(
-            "👋 SUNNXT വീഡിയോ ലിങ്ക് അയക്കുക (`cookies.txt` ഉപയോഗിച്ച് വീഡിയോ അല്ലെങ്കിൽ MP3 ഓഡിയോ ഡൗൺലോഡ് ചെയ്ത് ടെലിഗ്രാമിൽ അയക്കും)."
+            "👋 SUN NXT വീഡിയോ ലിങ്ക് അയക്കുക (`cookies.txt` ഉപയോഗിച്ച് വീഡിയോ അല്ലെങ്കിൽ MP3 ഓഡിയോ ഡൗൺലോഡ് ചെയ്ത് ടെലിഗ്രാമിൽ അയക്കും)."
         )
 
     @app.on_callback_query(filters.regex("^sn_cancel_dl_"))
@@ -328,12 +309,14 @@ def register_sunnxt_cookie_handlers(app: Client):
         else:
             await callback_query.answer("❌ You are not authorized to cancel this task!", show_alert=True)
 
-    @app.on_message(filters.private & filters.regex(r"https?://[^\s]*sunnxt\.com"))
+    @app.on_message(filters.private & filters.regex(r"https?://(?:www\.)?sunnxt\.com[^\s]*"))
     async def handle_sunnxt_link(client, message):
         user_id = message.from_user.id
         text = (message.text or "").strip()
         cookie_file = get_sunnxt_cookie_file()
 
+        # Cookies are optional. Add SUNNXT_COOKIES or cookies.txt only when
+        # the page/stream requires an authenticated session.
         name_match = re.search(r"(?:^|\s)-n(?:\s+|=)(.+?)\s*$", text, flags=re.IGNORECASE)
         url_match = re.search(r"https?://[^\s]+", text)
         if not url_match:
@@ -342,7 +325,7 @@ def register_sunnxt_cookie_handlers(app: Client):
         url = url_match.group(0).rstrip(".,)")
         custom_name = re.sub(r"\s+", " ", name_match.group(1).strip()) if name_match else None
 
-        status_msg = await message.reply_text("⏳ Fetching SUNNXT video info using cookies...")
+        status_msg = await message.reply_text("⏳ Fetching Sun NXT video info...")
 
         try:
             ydl_opts = {
@@ -360,8 +343,8 @@ def register_sunnxt_cookie_handlers(app: Client):
                     return ydl.extract_info(url, download=False)
 
             info = await asyncio.to_thread(extract_info_fast)
-            web_title = await asyncio.to_thread(fetch_title_from_webpage, url)
-            title = info.get("series") or info.get("show") or info.get("title") or web_title or "SUNNXT Video"
+            web_title = await asyncio.to_thread(fetch_sunnxt_title_from_webpage, url)
+            title = info.get("series") or info.get("show") or info.get("title") or web_title or "SUN NXT Video"
 
             thumbnail_url = info.get("thumbnail")
             if not thumbnail_url and info.get("thumbnails"):
@@ -378,7 +361,7 @@ def register_sunnxt_cookie_handlers(app: Client):
             if thumbnail_url:
                 thumb = await asyncio.to_thread(download_thumbnail, thumbnail_url, user_id)
                 if thumb:
-                    SUNNXT_USER_THUMBNAILS[f"yt_{user_id}"] = thumb
+                    SUNNXT_USER_THUMBNAILS[f"sn_{user_id}"] = thumb
 
             caption_text = (
                 f"🎬 <b>{html.escape(str(title))}</b>\n\n"
@@ -402,13 +385,13 @@ def register_sunnxt_cookie_handlers(app: Client):
             await status_msg.edit_text(caption_text, reply_markup=markup, parse_mode=ParseMode.HTML)
 
         except Exception as e:
-            logger.exception("SUNNXT info error: %s", e)
+            logger.exception("SUN NXT info error: %s", e)
             await status_msg.edit_text(
-                f"❌ Could not fetch SUNNXT info.\n<code>{html.escape(clean_ansi(e)[:500])}</code>",
+                f"❌ Could not fetch Sun NXT info.\n<code>{html.escape(clean_ansi(e)[:500])}</code>",
                 parse_mode=ParseMode.HTML,
             )
 
-    async def _process_download_and_upload(client, callback_query: CallbackQuery, mode: str, quality: int | None = None):
+    async def _process_sunnxt_download_and_upload(client, callback_query: CallbackQuery, mode: str, quality: int | None = None):
         user_id = callback_query.from_user.id
         user_data = SUNNXT_USER_URLS.get(user_id)
         if not user_data:
@@ -434,7 +417,7 @@ def register_sunnxt_cookie_handlers(app: Client):
         label_text = "MP3 Audio" if is_mp3 else f"{quality}p"
         status_msg = await client.send_message(
             chat_id=callback_query.message.chat.id,
-            text=f"⏳ Downloading SUNNXT ({label_text})...",
+            text=f"⏳ Downloading Sun NXT ({label_text})...",
             reply_markup=cancel_keyboard,
         )
 
@@ -468,8 +451,9 @@ def register_sunnxt_cookie_handlers(app: Client):
                     "nocheckcertificate": True,
                     "progress_hooks": [get_progress_hook(client, status_msg, user_id, f"Downloading {quality}p")],
                 }
-                if cookie_file:
-                    ydl_opts["cookiefile"] = cookie_file
+
+            if cookie_file:
+                ydl_opts["cookiefile"] = cookie_file
 
             def do_dl():
                 with yt_dlp.YoutubeDL(ydl_opts) as ydl:
@@ -514,8 +498,8 @@ def register_sunnxt_cookie_handlers(app: Client):
                     parse_mode=ParseMode.HTML,
                 )
             else:
-                if f"yt_{user_id}" in SUNNXT_USER_THUMBNAILS and os.path.exists(SUNNXT_USER_THUMBNAILS[f"yt_{user_id}"]):
-                    thumb_path = SUNNXT_USER_THUMBNAILS[f"yt_{user_id}"]
+                if f"sn_{user_id}" in SUNNXT_USER_THUMBNAILS and os.path.exists(SUNNXT_USER_THUMBNAILS[f"sn_{user_id}"]):
+                    thumb_path = SUNNXT_USER_THUMBNAILS[f"sn_{user_id}"]
                 if not thumb_path or not os.path.exists(thumb_path):
                     thumb_path = generate_thumbnail(filename, user_id)
 
@@ -552,33 +536,33 @@ def register_sunnxt_cookie_handlers(app: Client):
                     os.remove(thumb_path)
                 except Exception:
                     pass
-            if f"yt_{user_id}" in SUNNXT_USER_THUMBNAILS:
+            if f"sn_{user_id}" in SUNNXT_USER_THUMBNAILS:
                 try:
-                    os.remove(SUNNXT_USER_THUMBNAILS[f"yt_{user_id}"])
-                    del SUNNXT_USER_THUMBNAILS[f"yt_{user_id}"]
+                    os.remove(SUNNXT_USER_THUMBNAILS[f"sn_{user_id}"])
+                    del SUNNXT_USER_THUMBNAILS[f"sn_{user_id}"]
                 except Exception:
                     pass
             SUNNXT_CANCEL_REQUESTS.discard(user_id)
 
     @app.on_callback_query(filters.regex(r"^sn_vid\|"))
-    async def sn_video_callback(client, callback_query: CallbackQuery):
+    async def sunnxt_video_callback(client, callback_query: CallbackQuery):
         q = int(callback_query.data.split("|")[1])
-        await _process_download_and_upload(client, callback_query, mode="video", quality=q)
+        await _process_sunnxt_download_and_upload(client, callback_query, mode="video", quality=q)
 
     @app.on_callback_query(filters.regex(r"^sn_mp3$"))
-    async def sn_mp3_callback(client, callback_query: CallbackQuery):
-        await _process_download_and_upload(client, callback_query, mode="mp3", quality=None)
+    async def sunnxt_mp3_callback(client, callback_query: CallbackQuery):
+        await _process_sunnxt_download_and_upload(client, callback_query, mode="mp3", quality=None)
 
 
 app = Client(
-    "sunnxt_cookie_bot",
+    "sunnxt_downloader_bot",
     api_id=API_ID,
     api_hash=API_HASH,
     bot_token=BOT_TOKEN,
 )
 
-register_sunnxt_cookie_handlers(app)
+register_sunnxt_handlers(app)
 
 if __name__ == "__main__":
-    print("🤖 SUNNXT Cookie Downloader Bot started...")
+    print("🤖 SUN NXT Cookie Downloader Bot started...")
     app.run()
