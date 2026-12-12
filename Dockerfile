@@ -23,4 +23,4 @@ COPY . .
 ENV PORT=10000
 
 # Run the bot
-CMD ["python", "js.py"]
+CMD ["python", "bot.py"]
