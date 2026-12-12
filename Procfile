@@ -1,1 +1,1 @@
-web: python js.py
+web: python bot.py
