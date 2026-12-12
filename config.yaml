@@ -1,0 +1,7 @@
+# Replace these sample values with your own Telegram credentials.
+api_id: 25800893
+api_hash: "6ccc441e2cbd1ef33ee523fd2349758b"
+bot_token: "9247296671:AAEJ4GqG3E7HvCkAQbo2iEcgZmR46dIe2JE"
+
+# Optional Netscape-format cookies file path; leave empty if not needed.
+sunnxt_cookies: ""
