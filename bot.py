@@ -43,6 +43,12 @@ API_ID = int(os.getenv("API_ID") or CONFIG.get("api_id") or 0)
 API_HASH = os.getenv("API_HASH") or str(CONFIG.get("api_hash") or "")
 BOT_TOKEN = os.getenv("BOT_TOKEN") or str(CONFIG.get("bot_token") or "")
 
+if not API_ID or not API_HASH or not BOT_TOKEN:
+    raise RuntimeError(
+        "Telegram credentials missing. Add api_id, api_hash, bot_token in config.yaml "
+        "or set API_ID, API_HASH, BOT_TOKEN in Railway Variables."
+    )
+
 SUNNXT_USER_URLS = {}
 SUNNXT_USER_THUMBNAILS = {}
 SUNNXT_CANCEL_REQUESTS = set()
