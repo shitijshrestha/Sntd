@@ -561,4 +561,71 @@ def register_handlers(app):
             await status.delete()
 
         except Exception as error:
-            cancelled = user_id in CANCEL_REQUESTS or 
+
+            cancelled = (
+                user_id in CANCEL_REQUESTS
+                or "cancel" in clean_error(error).lower()
+            )
+            if cancelled:
+                message_text = "❌ <b>Download cancelled.</b>"
+            else:
+                LOGGER.exception("Download/upload failed")
+                reason = clean_error(error) or "Unknown error"
+                message_text = (
+                    "❌ <b>Download failed.</b>\\n\\n"
+                    f"<code>{html.escape(reason[:900])}</code>"
+                )
+            try:
+                await status.edit_text(
+                    message_text,
+                    parse_mode=ParseMode.HTML,
+                )
+            except Exception:
+                pass
+        finally:
+            ACTIVE_DOWNLOADS.discard(user_id)
+            CANCEL_REQUESTS.discard(user_id)
+            USER_JOBS.pop(user_id, None)
+            for path in (downloaded_path, final_path, generated_thumb, downloaded_thumb):
+                if path:
+                    try:
+                        file_path = Path(path)
+                        if file_path.is_file():
+                            file_path.unlink()
+                    except OSError:
+                        LOGGER.warning("Could not remove temporary file: %s", path)
+
+    @app.on_callback_query(filters.regex(r"^sn_video\\|"))
+    async def video_callback(client, query: CallbackQuery):
+        try:
+            quality = int(query.data.split("|", 1)[1])
+        except (ValueError, IndexError):
+            await query.answer("Invalid quality.", show_alert=True)
+            return
+        if quality not in QUALITIES:
+            await query.answer("Unsupported quality.", show_alert=True)
+            return
+        await process_download(client, query, "video", quality)
+
+    @app.on_callback_query(filters.regex(r"^sn_mp3$"))
+    async def mp3_callback(client, query: CallbackQuery):
+        await process_download(client, query, "mp3")
+
+
+def main():
+    validate_config()
+    DOWNLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    THUMB_DIR.mkdir(parents=True, exist_ok=True)
+    app = Client(
+        "multi_ott_downloader",
+        api_id=API_ID,
+        api_hash=API_HASH,
+        bot_token=BOT_TOKEN,
+    )
+    register_handlers(app)
+    LOGGER.info("Multi-OTT Downloader is starting")
+    app.run()
+
+
+if __name__ == "__main__":
+    main()
