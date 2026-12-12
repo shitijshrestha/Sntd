@@ -28,7 +28,7 @@ logger = logging.getLogger(__name__)
 
 API_ID = int(os.getenv("25800893", "0"))
 API_HASH = os.getenv("6ccc441e2cbd1ef33ee523fd2349758b", "")
-BOT_TOKEN = os.getenv("BOT_TOKEN", "")
+BOT_TOKEN = os.getenv("9247296671:AAEJ4GqG3E7HvCkAQbo2iEcgZmR46dIe2JEN", "")
 
 SUNNXT_USER_URLS = {}
 SUNNXT_USER_THUMBNAILS = {}
