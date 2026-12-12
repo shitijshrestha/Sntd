@@ -26,8 +26,8 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-API_ID = int(os.getenv("API_ID", "0"))
-API_HASH = os.getenv("API_HASH", "")
+API_ID = int(os.getenv("25800893", "0"))
+API_HASH = os.getenv("6ccc441e2cbd1ef33ee523fd2349758b", "")
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 
 SUNNXT_USER_URLS = {}
