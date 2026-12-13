@@ -38,6 +38,9 @@ API_ID = int(os.getenv("API_ID", "0"))
 API_HASH = os.getenv("API_HASH", "")
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 
+# Default proxy (can be overridden with the PROXY environment variable).
+PROXY = os.getenv("PROXY", "http://43.245.136.225:8080").strip()
+
 QUALITIES = [240, 360, 480, 720, 1080]
 DOWNLOAD_DIR = Path(os.getenv("DOWNLOAD_DIR", "downloads"))
 THUMB_DIR = Path(os.getenv("THUMB_DIR", "thumbnails"))
@@ -112,6 +115,8 @@ def get_base_ydl_opts(cookie_file=None):
     }
     if cookie_file:
         opts["cookiefile"] = cookie_file
+    if PROXY:
+        opts["proxy"] = PROXY
     return opts
 
 
@@ -220,9 +225,10 @@ def download_thumbnail(url, user_id):
         import requests
         THUMB_DIR.mkdir(parents=True, exist_ok=True)
         path = THUMB_DIR / f"sun_{user_id}_{int(time.time())}.jpg"
+        request_proxies = {"http": PROXY, "https": PROXY} if PROXY else None
         response = requests.get(url, timeout=15, headers={
             "User-Agent": "Mozilla/5.0"
-        })
+        }, proxies=request_proxies)
         response.raise_for_status()
         path.write_bytes(response.content)
         if path.stat().st_size:
